@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>I Love You, Aisyah</title>
+    <!-- Tailwind CSS for crisp overlay UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for romantic typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Plus+Jakarta+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 40%, #2a0a18 0%, #12040a 55%, #070205 100%);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            touch-action: none;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        .script-font {
+            font-family: 'Great Vibes', cursive;
+        }
+        /* Subtle pulsing glow for the replay button */
+        .glow-btn {
+            background: rgba(255, 65, 108, 0.16);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 150, 180, 0.35);
+            box-shadow: 0 8px 32px rgba(255, 40, 90, 0.25);
+            transition: all 0.3s ease;
+        }
+        .glow-btn:hover {
+            background: rgba(255, 65, 108, 0.32);
+            border-color: rgba(255, 190, 210, 0.7);
+            box-shadow: 0 8px 40px rgba(255, 65, 108, 0.5);
+            transform: translateY(-2px);
+        }
+        .glow-btn:active {
+            transform: translateY(0) scale(0.97);
+        }
+        .fade-in {
+            animation: fadeIn 2s ease forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Romantic glowing Polaroid frame */
+        .polaroid-card {
+            background: rgba(255, 245, 248, 0.92);
+            padding: 8px 8px 26px 8px;
+            border-radius: 10px;
+            box-shadow: 0 12px 35px rgba(255, 50, 100, 0.4), 0 0 18px rgba(255, 160, 190, 0.35);
+            transform: rotate(-4deg);
+            transition: transform 0.4s ease, box-shadow 0.4s ease;
+        }
+        .polaroid-card:hover {
+            transform: rotate(0deg) scale(1.06);
+            box-shadow: 0 16px 45px rgba(255, 50, 100, 0.6), 0 0 25px rgba(255, 200, 220, 0.6);
+        }
+    </style>
+</head>
+<body>
+    <!-- Background Music Audio Element -->
+    <audio id="bg-music" src="./lagu.mp3" loop preload="auto"></audio>
+
+    <!-- 3D WebGL Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- Subtle Romantic Header Overlay -->
+    <div class="fixed top-6 left-0 right-0 z-10 flex flex-col items-center pointer-events-none px-4 fade-in">
+        <p class="text-pink-200/70 text-xs sm:text-sm tracking-[0.25em] uppercase mb-1">A Special Bouquet For You</p>
+        <h1 class="script-font text-3xl sm:text-5xl text-pink-100 drop-shadow-[0_0_15px_rgba(255,80,130,0.8)]">
+            Aisyah
+        </h1>
+    </div>
+
+    <!-- Floating Glowing Polaroid Photo Frame (Aisyah.jpg) -->
+    <div class="fixed top-24 right-4 sm:top-28 sm:right-8 z-10 fade-in">
+        <div class="polaroid-card w-24 sm:w-36 md:w-40">
+            <div class="overflow-hidden rounded-md aspect-[3/4] bg-pink-950/30">
+                <img src="./Aisyah.jpg" alt="Aisyah"
+                    onerror="this.onerror=null;this.src='https://placehold.co/300x400/2a0a18/ffd1dc?text=Aisyah.jpg';"
+                    class="w-full h-full object-cover">
+            </div>
+            <p class="script-font text-pink-900 text-center text-base sm:text-xl mt-1.5 leading-none">
+                My Love ❤️
+            </p>
+        </div>
+    </div>
+
+    <!-- Interactive Controls Bar (Bottom) -->
+    <div class="fixed bottom-6 left-0 right-0 z-10 flex flex-col items-center gap-3 px-4 fade-in">
+        <p id="status-hint" class="text-pink-200/60 text-xs tracking-wider text-center pointer-events-none">
+            Drag to rotate • Pinch or scroll to zoom
+        </p>
+        <div class="flex flex-wrap justify-center items-center gap-2 sm:gap-3">
+            <button id="btn-music" class="glow-btn text-pink-100 text-xs sm:text-sm font-medium px-4 sm:px-5 py-2.5 rounded-full flex items-center gap-2 cursor-pointer">
+                <span id="music-icon">🎵</span> <span id="music-label">Play Music</span>
+            </button>
+            <button id="btn-replay" class="glow-btn text-pink-100 text-xs sm:text-sm font-medium px-4 sm:px-5 py-2.5 rounded-full flex items-center gap-2 cursor-pointer">
+                <span>✨</span> Replay Butterfly Magic
+            </button>
+            <button id="btn-bloom" class="glow-btn text-pink-100 text-xs sm:text-sm font-medium px-4 sm:px-5 py-2.5 rounded-full flex items-center gap-2 cursor-pointer">
+                <span>🌹</span> Re-Bloom Roses
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // 1. SCENE, CAMERA, RENDERER & LIGHTING SETUP
+        // ============================================================
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x16050c, 0.032);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        // Camera distance adapts smoothly for mobile portrait screens
+        const getIdealDistance = () => window.innerWidth < 640 ? 15.5 : 12.2;
+        let cameraRadius = getIdealDistance();
+        let targetTheta = 0;      // Horizontal orbit angle
+        let targetPhi = Math.PI * 0.42; // Vertical orbit angle
+        let currentTheta = 0;
+        let currentPhi = Math.PI * 0.42;
+        const lookAtTarget = new THREE.Vector3(0, 1.8, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.25;
+        container.appendChild(renderer.domElement);
+
+        // Rich, warm romantic lighting
+        const ambientLight = new THREE.AmbientLight(0x4a192c, 1.4);
+        scene.add(ambientLight);
+
+        const mainKeyLight = new THREE.DirectionalLight(0xffe0e8, 2.2);
+        mainKeyLight.position.set(5, 10, 7);
+        scene.add(mainKeyLight);
+
+        const rimLight = new THREE.PointLight(0xff2e63, 3.0, 22);
+        rimLight.position.set(-5, 4, -4);
+        scene.add(rimLight);
+
+        const warmCoreLight = new THREE.PointLight(0xff8c69, 2.0, 15);
+        warmCoreLight.position.set(0, 1.2, 2);
+        scene.add(warmCoreLight);
+
+        // Soft glowing light attached to the butterfly later
+        const butterflyLight = new THREE.PointLight(0xffd7e8, 3.5, 10);
+        scene.add(butterflyLight);
+
+        // ============================================================
+        // 2. PROCEDURAL TEXTURES (Glow Sprites & Hearts)
+        // ============================================================
+        function createSparkleTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+            grad.addColorStop(0, 'rgba(255,255,255,1)');
+            grad.addColorStop(0.2, 'rgba(255,210,225,0.9)');
+            grad.addColorStop(0.5, 'rgba(255,70,120,0.45)');
+            grad.addColorStop(1, 'rgba(255,0,60,0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 64, 64);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function createHeartTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ff4d7d';
+            ctx.shadowColor = '#ff1a55';
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            const x = 32, y = 26;
+            ctx.moveTo(x, y + 18);
+            ctx.bezierCurveTo(x - 22, y + 4, x - 24, y - 16, x - 10, y - 16);
+            ctx.bezierCurveTo(x - 2, y - 16, x, y - 8, x, y - 6);
+            ctx.bezierCurveTo(x, y - 8, x + 2, y - 16, x + 10, y - 16);
+            ctx.bezierCurveTo(x + 24, y - 16, x + 22, y + 4, x, y + 18);
+            ctx.fill();
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        const sparkleTex = createSparkleTexture();
+        const heartTex = createHeartTexture();
+
+        // ============================================================
+        // 3. PROCEDURAL 3D RED ROSE BOUQUET
+        // ============================================================
+        const bouquetGroup = new THREE.Group();
+        bouquetGroup.position.set(0, -1.3, 0);
+        scene.add(bouquetGroup);
+
+        // Shared custom curved petal geometry
+        function createPetalGeometry() {
+            const shape = new THREE.Shape();
+            shape.moveTo(0, 0);
+            shape.bezierCurveTo(0.45, 0.15, 0.65, 0.75, 0.32, 1.15);
+            shape.bezierCurveTo(0.12, 1.32, -0.12, 1.32, -0.32, 1.15);
+            shape.bezierCurveTo(-0.65, 0.75, -0.45, 0.15, 0, 0);
+
+            const geom = new THREE.ShapeGeometry(shape, 10);
+            const pos = geom.attributes.position;
+            // Bend the petal into a realistic cupped rose shape
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i);
+                const y = pos.getY(i);
+                const cup = (x * x) * 1.1; // horizontal curl
+                const arch = Math.sin(y * 1.8) * 0.18; // vertical curve
+                const lip = y > 0.85 ? Math.pow(y - 0.85, 2) * 1.8 : 0; // delicate outer edge curl
+                pos.setZ(i, cup + arch - lip);
+            }
+            geom.computeVertexNormals();
+            return geom;
+        }
+
+        const petalGeo = createPetalGeometry();
+        const petalMatOuter = new THREE.MeshStandardMaterial({
+            color: 0xb80929,
+            emissive: 0x3b020c,
+            roughness: 0.42,
+            metalness: 0.08,
+            side: THREE.DoubleSide
+        });
+        const petalMatInner = new THREE.MeshStandardMaterial({
+            color: 0x8a041d,
+            emissive: 0x2e0109,
+            roughness: 0.38,
+            metalness: 0.1,
+            side: THREE.DoubleSide
+        });
+        const petalMatTip = new THREE.MeshStandardMaterial({
+            color: 0xe61c44,
+            emissive: 0x450513,
+            roughness: 0.4,
+            metalness: 0.05,
+            side: THREE.DoubleSide
+        });
+
+        const stemMat = new THREE.MeshStandardMaterial({
+            color: 0x1b4d24,
+            roughness: 0.65,
+            metalness: 0.05
+        });
+
+        const rosesData = []; // Store for blooming animation
+
+        function buildSingleRose(scale = 1) {
+            const roseHead = new THREE.Group();
+            const petals = [];
+            const goldenAngle = 2.399963229728653; // ~137.5 degrees in radians
+            const numPetals = 26;
+
+            for (let i = 0; i < numPetals; i++) {
+                const t = i / (numPetals - 1); // 0 = inner bud, 1 = outer bloom
+                const mat = t < 0.35 ? petalMatInner : (t < 0.78 ? petalMatOuter : petalMatTip);
+                const petal = new THREE.Mesh(petalGeo, mat);
+
+                const angle = i * goldenAngle;
+                const radius = 0.04 + t * 0.24;
+                petal.position.set(
+                    Math.cos(angle) * radius,
+                    0.02 - t * 0.08,
+                    Math.sin(angle) * radius
+                );
+                // Face outward from center
+                petal.rotation.y = -angle + Math.PI / 2;
+
+                // Closed bud tilt vs open bloom tilt
+                const openTilt = 0.22 + Math.pow(t, 1.35) * 1.15;
+                const closedTilt = 0.15 + t * 0.35;
+                petal.rotation.x = openTilt;
+
+                const s = (0.38 + t * 0.85) * scale;
+                petal.scale.set(s * (0.85 + t * 0.25), s, s);
+
+                roseHead.add(petal);
+                petals.push({ mesh: petal, openTilt, closedTilt, t });
+            }
+
+            // Little green calyx base under the petals
+            const calyxGeo = new THREE.ConeGeometry(0.28 * scale, 0.4 * scale, 7);
+            const calyx = new THREE.Mesh(calyxGeo, stemMat);
+            calyx.rotation.x = Math.PI;
+            calyx.position.y = -0.22 * scale;
+            roseHead.add(calyx);
+
+            return { group: roseHead, petals };
+        }
+
+        // Arrange 19 roses in a lush dome bouquet
+        const bouquetSpecs = [
+            // Center crown rose
+            { r: 0.0, a: 0, h: 2.35, tilt: 0, s: 1.05 },
+            // Inner ring (6 roses)
+            ...Array.from({ length: 6 }, (_, i) => ({
+                r: 0.95, a: (i / 6) * Math.PI * 2 + 0.15, h: 2.05, tilt: 0.32, s: 0.96
+            })),
+            // Outer ring (12 roses)
+            ...Array.from({ length: 12 }, (_, i) => ({
+                r: 1.75, a: (i / 12) * Math.PI * 2, h: 1.48, tilt: 0.62, s: 0.9
+            }))
+        ];
+
+        const leafGeo = new THREE.ShapeGeometry((() => {
+            const s = new THREE.Shape();
+            s.moveTo(0, 0);
+            s.quadraticCurveTo(0.32, 0.3, 0, 0.85);
+            s.quadraticCurveTo(-0.32, 0.3, 0, 0);
+            return s;
+        })(), 6);
+        const leafMat = new THREE.MeshStandardMaterial({
+            color: 0x22662e,
+            roughness: 0.55,
+            side: THREE.DoubleSide
+        });
+
+        bouquetSpecs.forEach((spec, idx) => {
+            const roseObj = buildSingleRose(spec.s);
+            const x = Math.cos(spec.a) * spec.r;
+            const z = Math.sin(spec.a) * spec.r;
+
+            roseObj.group.position.set(x, spec.h, z);
+            // Tilt roses naturally outward from the center of the bouquet
+            roseObj.group.lookAt(x * 2.5, spec.h + 1.8, z * 2.5);
+            roseObj.group.rotateX(Math.PI / 2);
+
+            bouquetGroup.add(roseObj.group);
+            rosesData.push({
+                ...roseObj,
+                delay: idx * 0.04
+            });
+
+            // Curved stem from gathered base to rose head
+            const curve = new THREE.QuadraticBezierCurve3(
+                new THREE.Vector3(x * 0.15, -2.4, z * 0.15),
+                new THREE.Vector3(x * 0.55, -0.2, z * 0.55),
+                new THREE.Vector3(x, spec.h - 0.2, z)
+            );
+            const stemGeo = new THREE.TubeGeometry(curve, 12, 0.042, 6, false);
+            const stemMesh = new THREE.Mesh(stemGeo, stemMat);
+            bouquetGroup.add(stemMesh);
+
+            // Add lush green leaves around the outer ring
+            if (spec.r > 1.2) {
+                const leaf = new THREE.Mesh(leafGeo, leafMat);
+                leaf.position.set(x * 1.15, spec.h - 0.35, z * 1.15);
+                leaf.lookAt(x * 3, spec.h + 0.5, z * 3);
+                leaf.rotateX(Math.PI * 0.35);
+                leaf.scale.setScalar(1.3);
+                bouquetGroup.add(leaf);
+            }
+        });
+
+        // Romantic Silk Satin Ribbon wrapped around the gathered stems
+        const ribbonMat = new THREE.MeshStandardMaterial({
+            color: 0xffd1dc,
+            emissive: 0x4a1020,
+            roughness: 0.28,
+            metalness: 0.35,
+            side: THREE.DoubleSide
+        });
+        const ribbonWrapGeo = new THREE.CylinderGeometry(0.46, 0.42, 0.55, 24, 1, true);
+        const ribbonWrap = new THREE.Mesh(ribbonWrapGeo, ribbonMat);
+        ribbonWrap.position.y = -0.95;
+        bouquetGroup.add(ribbonWrap);
+
+        // Two flowing ribbon loops forming a bow
+        const bowGeo = new THREE.TorusGeometry(0.32, 0.075, 10, 24);
+        const bowLeft = new THREE.Mesh(bowGeo, ribbonMat);
+        bowLeft.position.set(-0.28, -0.92, 0.46);
+        bowLeft.rotation.set(0.2, -0.4, 0.35);
+        bowLeft.scale.set(1.2, 0.65, 0.5);
+        bouquetGroup.add(bowLeft);
+
+        const bowRight = new THREE.Mesh(bowGeo, ribbonMat);
+        bowRight.position.set(0.28, -0.92, 0.46);
+        bowRight.rotation.set(0.2, 0.4, -0.35);
+        bowRight.scale.set(1.2, 0.65, 0.5);
+        bouquetGroup.add(bowRight);
+
+        // Delicate glowing golden halo ring inside the bouquet aura
+        const auraGeo = new THREE.TorusGeometry(2.35, 0.015, 8, 64);
+        const auraMat = new THREE.MeshBasicMaterial({
+            color: 0xff9ec2,
+            transparent: true,
+            opacity: 0.35
+        });
+        const auraRing = new THREE.Mesh(auraGeo, auraMat);
+        auraRing.rotation.x = Math.PI / 2;
+        auraRing.position.y = 1.4;
+        bouquetGroup.add(auraRing);
+
+        // ============================================================
+        // 4. FLOATING HEARTS & AMBIENT LOVE DUST
+        // ============================================================
+        const heartCount = 38;
+        const heartPositions = new Float32Array(heartCount * 3);
+        const heartSpeeds = [];
+        for (let i = 0; i < heartCount; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const r = 1.2 + Math.random() * 4.5;
+            heartPositions[i * 3] = Math.cos(angle) * r;
+            heartPositions[i * 3 + 1] = -2 + Math.random() * 9;
+            heartPositions[i * 3 + 2] = Math.sin(angle) * r;
+            heartSpeeds.push(0.008 + Math.random() * 0.018);
+        }
+        const heartGeo = new THREE.BufferGeometry();
+        heartGeo.setAttribute('position', new THREE.BufferAttribute(heartPositions, 3));
+        const heartMat = new THREE.PointsMaterial({
+            map: heartTex,
+            size: 0.38,
+            transparent: true,
+            opacity: 0.78,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+        });
+        const heartParticles = new THREE.Points(heartGeo, heartMat);
+        scene.add(heartParticles);
+
+        // Falling ambient golden-pink sparkles
+        const dustCount = 260;
+        const dustPositions = new Float32Array(dustCount * 3);
+        for (let i = 0; i < dustCount; i++) {
+            dustPositions[i * 3] = (Math.random() - 0.5) * 18;
+            dustPositions[i * 3 + 1] = (Math.random() - 0.5) * 14 + 2;
+            dustPositions[i * 3 + 2] = (Math.random() - 0.5) * 18;
+        }
+        const dustGeo = new THREE.BufferGeometry();
+        dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+        const dustMat = new THREE.PointsMaterial({
+            map: sparkleTex,
+            color: 0xffc2d4,
+            size: 0.16,
+            transparent: true,
+            opacity: 0.75,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+        });
+        const dustParticles = new THREE.Points(dustGeo, dustMat);
+        scene.add(dustParticles);
+
+        // ============================================================
+        // 5. 3D BUTTERFLY WITH ANIMATED IRIDESCENT WINGS
+        // ============================================================
+        const butterfly = new THREE.Group();
+        const wingMat = new THREE.MeshStandardMaterial({
+            color: 0xffb3d9,
+            emissive: 0xff2a7a,
+            emissiveIntensity: 0.85,
+            roughness: 0.25,
+            metalness: 0.65,
+            transparent: true,
+            opacity: 0.92,
+            side: THREE.DoubleSide
+        });
+
+        function createWingMesh(isRight) {
+            const group = new THREE.Group();
+            const shape = new THREE.Shape();
+            const dir = isRight ? 1 : -1;
+            // Upper forewing
+            shape.moveTo(0, 0);
+            shape.bezierCurveTo(dir * 0.4, 0.55, dir * 0.95, 0.45, dir * 0.85, 0.05);
+            shape.bezierCurveTo(dir * 0.7, -0.15, dir * 0.25, -0.1, 0, -0.05);
+            // Lower hindwing
+            shape.bezierCurveTo(dir * 0.3, -0.15, dir * 0.65, -0.45, dir * 0.45, -0.68);
+            shape.bezierCurveTo(dir * 0.2, -0.78, dir * 0.05, -0.4, 0, -0.15);
+
+            const geom = new THREE.ShapeGeometry(shape, 12);
+            const mesh = new THREE.Mesh(geom, wingMat);
+            group.add(mesh);
+            return group;
+        }
+
+        const leftWing = createWingMesh(false);
+        const rightWing = createWingMesh(true);
+        butterfly.add(leftWing);
+        butterfly.add(rightWing);
+
+        // Delicate butterfly body
+        const bodyGeo = new THREE.CylinderGeometry(0.03, 0.02, 0.55, 8);
+        const bodyMat = new THREE.MeshStandardMaterial({
+            color: 0xffeef5,
+            emissive: 0xff66a3,
+            emissiveIntensity: 0.6
+        });
+        const bBody = new THREE.Mesh(bodyGeo, bodyMat);
+        bBody.rotation.x = Math.PI / 2;
+        butterfly.add(bBody);
+
+        butterfly.scale.setScalar(0.85);
+        scene.add(butterfly);
+
+        // ============================================================
+        // 6. SPARKLE TEXT TRAIL: "I love you Aisyah"
+        // ============================================================
+        function generateTextPoints(text, widthWorld, yOffset) {
+            const canvas = document.createElement('canvas');
+            const w = 1024;
+            const h = 256;
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 115px "Great Vibes", cursive, serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, w / 2, h / 2);
+
+            const imgData = ctx.getImageData(0, 0, w, h).data;
+            const points = [];
+            const step = 6; // Density of sparkles forming the letters
+            for (let x = 0; x < w; x += step) {
+                for (let y = 0; y < h; y += step) {
+                    const idx = (y * w + x) * 4;
+                    if (imgData[idx] > 140) {
+                        const px = ((x / w) - 0.5) * widthWorld;
+                        const py = (0.5 - (y / h)) * (widthWorld * (h / w)) + yOffset;
+                        const pz = Math.sin((px / widthWorld) * Math.PI) * 0.6 + 1.8; // Gentle 3D arc around bouquet
+                        points.push(new THREE.Vector3(px, py, pz));
+                    }
+                }
+            }
+            // Sort primarily left-to-right so the butterfly writes it naturally!
+            points.sort((a, b) => a.x - b.x || a.y - b.y);
+            return points;
+        }
+
+        let textPoints = [];
+        let revealedCount = 0;
+        let textGeometry = null;
+        let textPositionsArray = null;
+        let textPointsMesh = null;
+
+        function initSparkleText() {
+            if (textPointsMesh) scene.remove(textPointsMesh);
+            textPoints = generateTextPoints('I love you Aisyah', 9.2, 3.6);
+            textPositionsArray = new Float32Array(textPoints.length * 3);
+            // Hide all points initially offscreen until butterfly reaches them
+            for (let i = 0; i < textPoints.length; i++) {
+                textPositionsArray[i * 3] = 0;
+                textPositionsArray[i * 3 + 1] = -999;
+                textPositionsArray[i * 3 + 2] = 0;
+            }
+            textGeometry = new THREE.BufferGeometry();
+            textGeometry.setAttribute('position', new THREE.BufferAttribute(textPositionsArray, 3));
+
+            const textMat = new THREE.PointsMaterial({
+                map: sparkleTex,
+                color: 0xffdde8,
+                size: 0.24,
+                transparent: true,
+                opacity: 0.95,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+            textPointsMesh = new THREE.Points(textGeometry, textMat);
+            scene.add(textPointsMesh);
+            revealedCount = 0;
+        }
+
+        // Butterfly trail sparkles (live fading fairy dust)
+        const trailMax = 90;
+        const trailPos = new Float32Array(trailMax * 3);
+        const trailGeo = new THREE.BufferGeometry();
+        trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+        const trailMat = new THREE.PointsMaterial({
+            map: sparkleTex,
+            color: 0xff80b5,
+            size: 0.28,
+            transparent: true,
+            opacity: 0.85,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+        });
+        const trailMesh = new THREE.Points(trailGeo, trailMat);
+        scene.add(trailMesh);
+        let trailIdx = 0;
+
+        // ============================================================
+        // 7. ANIMATION STATE & INTERACTIONS
+        // ============================================================
+        let bloomProgress = 0;
+        let isBlooming = true;
+        let flightTime = 0;
+        let writingComplete = false;
+        const statusHint = document.getElementById('status-hint');
+
+        function restartButterfly() {
+            flightTime = 0;
+            revealedCount = 0;
+            writingComplete = false;
+            if (textPositionsArray) {
+                for (let i = 0; i < textPoints.length; i++) {
+                    textPositionsArray[i * 3 + 1] = -999;
+                }
+                textGeometry.attributes.position.needsUpdate = true;
+            }
+            statusHint.textContent = 'Watch the butterfly write a message for you...';
+        }
+
+        function restartBloom() {
+            bloomProgress = 0;
+            isBlooming = true;
+        }
+
+        document.getElementById('btn-replay').addEventListener('click', restartButterfly);
+        document.getElementById('btn-bloom').addEventListener('click', restartBloom);
+
+        // Background Music Controls (lagu.mp3)
+        const bgMusic = document.getElementById('bg-music');
+        const btnMusic = document.getElementById('btn-music');
+        const musicIcon = document.getElementById('music-icon');
+        const musicLabel = document.getElementById('music-label');
+        let isPlayingMusic = false;
+
+        function toggleMusic() {
+            if (!isPlayingMusic) {
+                bgMusic.play().then(() => {
+                    isPlayingMusic = true;
+                    musicIcon.textContent = '⏸️';
+                    musicLabel.textContent = 'Pause Music';
+                }).catch(() => {
+                    statusHint.textContent = 'Tap "Play Music" to start lagu.mp3';
+                });
+            } else {
+                bgMusic.pause();
+                isPlayingMusic = false;
+                musicIcon.textContent = '🎵';
+                musicLabel.textContent = 'Play Music';
+            }
+        }
+        btnMusic.addEventListener('click', toggleMusic);
+
+        // Auto-start music on first user tap/click if allowed by browser
+        const tryAutoPlayOnce = () => {
+            if (!isPlayingMusic) {
+                bgMusic.play().then(() => {
+                    isPlayingMusic = true;
+                    musicIcon.textContent = '⏸️';
+                    musicLabel.textContent = 'Pause Music';
+                }).catch(() => {});
+            }
+            window.removeEventListener('pointerdown', tryAutoPlayOnce);
+        };
+        window.addEventListener('pointerdown', tryAutoPlayOnce);
+
+        // Touch & Mouse Orbit Controls
+        let isDragging = false;
+        let prevX = 0, prevY = 0;
+        let lastPinchDist = null;
+
+        renderer.domElement.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            prevX = e.clientX;
+            prevY = e.clientY;
+        });
+        window.addEventListener('mouseup', () => { isDragging = false; });
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            targetTheta -= (e.clientX - prevX) * 0.007;
+            targetPhi = Math.max(0.25, Math.min(Math.PI * 0.58, targetPhi - (e.clientY - prevY) * 0.006));
+            prevX = e.clientX;
+            prevY = e.clientY;
+        });
+
+        renderer.domElement.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            cameraRadius = Math.max(6.5, Math.min(22, cameraRadius + e.deltaY * 0.008));
+        }, { passive: false });
+
+        renderer.domElement.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                isDragging = true;
+                prevX = e.touches[0].clientX;
+                prevY = e.touches[0].clientY;
+            } else if (e.touches.length === 2) {
+                isDragging = false;
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                lastPinchDist = Math.hypot(dx, dy);
+            }
+        }, { passive: true });
+
+        renderer.domElement.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 1 && isDragging) {
+                targetTheta -= (e.touches[0].clientX - prevX) * 0.008;
+                targetPhi = Math.max(0.25, Math.min(Math.PI * 0.58, targetPhi - (e.touches[0].clientY - prevY) * 0.007));
+                prevX = e.touches[0].clientX;
+                prevY = e.touches[0].clientY;
+            } else if (e.touches.length === 2 && lastPinchDist !== null) {
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                const dist = Math.hypot(dx, dy);
+                cameraRadius = Math.max(6.5, Math.min(22, cameraRadius - (dist - lastPinchDist) * 0.03));
+                lastPinchDist = dist;
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchend', () => {
+            isDragging = false;
+            lastPinchDist = null;
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // ============================================================
+        // 8. MAIN ANIMATION LOOP
+        // ============================================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.elapsedTime;
+
+            // Smooth camera orbit easing
+            currentTheta += (targetTheta - currentTheta) * 0.06;
+            currentPhi += (targetPhi - currentPhi) * 0.06;
+            // Very gentle automatic sway when idle
+            const autoSway = isDragging ? 0 : Math.sin(elapsed * 0.25) * 0.14;
+            camera.position.x = cameraRadius * Math.sin(currentPhi) * Math.sin(currentTheta + autoSway);
+            camera.position.y = lookAtTarget.y + cameraRadius * Math.cos(currentPhi);
+            camera.position.z = cameraRadius * Math.sin(currentPhi) * Math.cos(currentTheta + autoSway);
+            camera.lookAt(lookAtTarget);
+
+            // Smooth breathing & rotation for the bouquet
+            bouquetGroup.rotation.y = Math.sin(elapsed * 0.3) * 0.08;
+            auraRing.rotation.z = elapsed * 0.35;
+            auraRing.scale.setScalar(1 + Math.sin(elapsed * 1.6) * 0.04);
+
+            // Animate rose petals blooming open
+            if (isBlooming) {
+                bloomProgress += dt * 0.38;
+                if (bloomProgress >= 1.8) isBlooming = false;
+                rosesData.forEach((r) => {
+                    const p = Math.max(0, Math.min(1, bloomProgress - r.delay));
+                    const ease = 1 - Math.pow(1 - p, 3); // Cubic ease-out
+                    r.petals.forEach((pt) => {
+                        pt.mesh.rotation.x = pt.closedTilt + (pt.openTilt - pt.closedTilt) * ease;
+                    });
+                });
+            }
+
+            // Animate rising heart particles
+            const hArr = heartGeo.attributes.position.array;
+            for (let i = 0; i < heartCount; i++) {
+                hArr[i * 3 + 1] += heartSpeeds[i];
+                hArr[i * 3] += Math.sin(elapsed * 1.2 + i) * 0.004;
+                if (hArr[i * 3 + 1] > 7.5) {
+                    hArr[i * 3 + 1] = -2.2;
+                }
+            }
+            heartGeo.attributes.position.needsUpdate = true;
+
+            // Slowly drift ambient sparkles
+            dustParticles.rotation.y = elapsed * 0.03;
+
+            // Flap butterfly wings gracefully
+            const flapSpeed = writingComplete ? 14 : 20;
+            const flapAngle = Math.sin(elapsed * flapSpeed) * 0.88;
+            leftWing.rotation.y = flapAngle;
+            rightWing.rotation.y = -flapAngle;
+
+            // Butterfly flight path & sparkle text reveal
+            if (textPoints.length > 0) {
+                if (!writingComplete) {
+                    flightTime += dt;
+                    const writeDuration = 7.5; // seconds to spell the whole message
+                    const progress = Math.min(1, flightTime / writeDuration);
+                    const targetReveal = Math.floor(progress * textPoints.length);
+
+                    while (revealedCount < targetReveal) {
+                        const pt = textPoints[revealedCount];
+                        textPositionsArray[revealedCount * 3] = pt.x;
+                        textPositionsArray[revealedCount * 3 + 1] = pt.y;
+                        textPositionsArray[revealedCount * 3 + 2] = pt.z;
+                        revealedCount++;
+                    }
+                    textGeometry.attributes.position.needsUpdate = true;
+
+                    // Fly the butterfly right at the tip of the sparkle being written
+                    const headIdx = Math.max(0, Math.min(textPoints.length - 1, revealedCount - 1));
+                    const targetPos = textPoints[headIdx];
+                    butterfly.position.lerp(targetPos, 0.25);
+                    butterfly.lookAt(targetPos.x + 1.5, targetPos.y + Math.sin(elapsed * 5) * 0.3, targetPos.z + 0.5);
+
+                    if (progress >= 1) {
+                        writingComplete = true;
+                        statusHint.textContent = 'Drag to rotate • Pinch or scroll to zoom';
+                    }
+                } else {
+                    // Once finished writing, orbit gracefully around the bouquet & text
+                    const angle = elapsed * 0.55;
+                    const bx = Math.cos(angle) * 3.2;
+                    const by = 1.9 + Math.sin(angle * 2) * 0.85;
+                    const bz = Math.sin(angle) * 2.8 + 0.6;
+                    const nextPos = new THREE.Vector3(bx, by, bz);
+                    butterfly.lookAt(nextPos);
+                    butterfly.position.lerp(nextPos, 0.08);
+                }
+
+                // Move glowing light with butterfly
+                butterflyLight.position.copy(butterfly.position);
+
+                // Drop sparkling fairy dust trail behind butterfly
+                trailPos[trailIdx * 3] = butterfly.position.x + (Math.random() - 0.5) * 0.18;
+                trailPos[trailIdx * 3 + 1] = butterfly.position.y + (Math.random() - 0.5) * 0.18;
+                trailPos[trailIdx * 3 + 2] = butterfly.position.z + (Math.random() - 0.5) * 0.18;
+                trailIdx = (trailIdx + 1) % trailMax;
+                trailGeo.attributes.position.needsUpdate = true;
+
+                // Subtle twinkle on the sparkle text
+                if (writingComplete) {
+                    textPointsMesh.material.opacity = 0.85 + Math.sin(elapsed * 3.5) * 0.15;
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // Wait for fonts to load so "Great Vibes" renders cleanly into sparkles
+        window.onload = () => {
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(() => {
+                    initSparkleText();
+                    animate();
+                });
+            } else {
+                initSparkleText();
+                animate();
+            }
+        };
+    </script>
+</body>
+</html>
